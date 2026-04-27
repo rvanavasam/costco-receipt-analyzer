@@ -320,7 +320,94 @@
       border-color: var(--accent);
     }
 
+    /* Bookmarklet onboarding */
+    .onboarding {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      padding: 20px 24px;
+      margin-bottom: 24px;
+    }
+
+    .onboarding h2 {
+      margin: 0 0 4px;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .onboarding .subtitle {
+      margin: 0 0 16px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .step {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .step-body { font-size: 0.85rem; line-height: 1.5; }
+    .step-body strong { display: block; margin-bottom: 2px; }
+
+    .bookmarklet-btn {
+      display: inline-block;
+      padding: 8px 16px;
+      background: #0067b8;
+      color: #fff;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      text-decoration: none;
+      cursor: grab;
+      border: 2px dashed rgba(255,255,255,0.4);
+      user-select: none;
+    }
+
+    .bookmarklet-btn:hover { background: #005a9e; }
+
+    .drag-hint {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .arrow {
+      font-size: 1.4rem;
+      color: var(--text-muted);
+      align-self: center;
+      flex-shrink: 0;
+    }
+
     @media (max-width: 640px) {
+      .arrow { display: none; }
       header { align-items: flex-start; }
       .uploader {
         width: 100%;
@@ -345,6 +432,48 @@
       <div id="status" class="status">No file loaded yet.</div>
     </div>
   </header>
+
+  <!-- Bookmarklet onboarding -->
+  <div class="onboarding">
+    <h2>📥 How to get your receipts</h2>
+    <p class="subtitle">Use the bookmarklet below to download your receipts from Costco — no extensions, no installs.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <strong>Save the bookmarklet</strong>
+          Drag this button to your bookmarks bar:
+          <br/><br/>
+          <a id="bookmarkletLink" class="bookmarklet-btn">🧾 Download Costco Receipts</a>
+          <div class="drag-hint">Drag it to your bookmarks bar ↑</div>
+        </div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <strong>Go to Costco</strong>
+          Visit <strong>costco.com</strong> and sign in to your account.
+        </div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <strong>Run the bookmarklet</strong>
+          Click the bookmarklet in your bookmarks bar. A panel will appear — pick a start date and click <em>Download as JSON</em>.
+        </div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <strong>Upload here</strong>
+          Come back to this page and upload the downloaded <code>.json</code> file using the button above.
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Controls -->
   <div class="controls-bar" id="controlsBar" style="display:none">
@@ -494,6 +623,70 @@
 </div>
 
 <script>
+  // ─── Bookmarklet ─────────────────────────────────────────────────────────────
+  // Built as a string and set as href so it is never executed on this page.
+  (function () {
+    const code = `(function(){
+if(window._crdRunning)return;window._crdRunning=true;
+var existing=document.getElementById('_crd_panel');if(existing){existing.remove();window._crdRunning=false;return;}
+var fmt=function(d){var dt=new Date(d);return dt.toLocaleDateString('en-US',{year:'numeric',month:'2-digit',day:'2-digit'});};
+var defaultStart=(function(){var d=new Date();d.setFullYear(d.getFullYear()-3);return d.toISOString().slice(0,10);})();
+var startVal=localStorage.crdDate||defaultStart;
+var panel=document.createElement('div');
+panel.id='_crd_panel';
+panel.style.cssText='position:fixed;top:20px;right:20px;z-index:999999;background:#fff;border:1px solid #ddd;border-radius:12px;padding:20px;width:300px;font-family:system-ui;box-shadow:0 8px 32px rgba(0,0,0,0.18)';
+panel.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><strong style="font-size:16px">🧾 Costco Receipts</strong><button id="_crd_close" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">×</button></div>'
++'<label style="font-size:13px;color:#555">Start date</label>'
++'<input id="_crd_date" type="date" value="'+startVal+'" style="width:100%;padding:8px;margin:6px 0 12px;border:1px solid #ccc;border-radius:6px;font-size:14px">'
++'<button id="_crd_btn" style="width:100%;padding:11px;background:#0067b8;color:#fff;border:none;border-radius:6px;font-weight:700;font-size:14px;cursor:pointer">Download as JSON</button>'
++'<div id="_crd_stat" style="margin-top:8px;font-size:12px;text-align:center;color:#555"></div>';
+document.body.appendChild(panel);
+document.getElementById('_crd_close').onclick=function(){panel.remove();window._crdRunning=false;};
+document.getElementById('_crd_date').onchange=function(){localStorage.crdDate=this.value;};
+document.getElementById('_crd_btn').onclick=function(){
+var btn=document.getElementById('_crd_btn');
+var stat=document.getElementById('_crd_stat');
+var dateInput=document.getElementById('_crd_date');
+var endDate=fmt(new Date());
+var query='query receipts($startDate:String!,$endDate:String!){receipts(startDate:$startDate,endDate:$endDate){warehouseName documentType transactionDateTime transactionDate companyNumber warehouseNumber operatorNumber warehouseShortName registerNumber transactionNumber transactionType transactionBarcode total warehouseAddress1 warehouseAddress2 warehouseCity warehouseState warehouseCountry warehousePostalCode totalItemCount subTotal taxes total itemArray{itemNumber itemDescription01 frenchItemDescription1 itemDescription02 frenchItemDescription2 itemIdentifier unit amount taxFlag merchantID entryMethod}tenderArray{tenderTypeCode tenderDescription amountTender displayAccountNumber sequenceNumber approvalNumber responseCode transactionID merchantID entryMethod}couponArray{upcnumberCoupon voidflagCoupon refundflagCoupon taxflagCoupon amountCoupon}subTaxes{tax1 tax2 tax3 tax4 aTaxPercent aTaxLegend aTaxAmount bTaxPercent bTaxLegend bTaxAmount cTaxPercent cTaxLegend cTaxAmount dTaxAmount}instantSavings membershipNumber}}';
+btn.disabled=true;btn.textContent='Fetching...';stat.textContent='';
+var xhr=new XMLHttpRequest();
+xhr.responseType='json';
+xhr.open('POST','https://ecom-api.costco.com/ebusiness/order/v1/orders/graphql');
+xhr.setRequestHeader('Content-Type','application/json-patch+json');
+xhr.setRequestHeader('Costco.Env','ecom');
+xhr.setRequestHeader('Costco.Service','restOrders');
+xhr.setRequestHeader('Costco-X-Wcs-Clientid',localStorage.clientID||'');
+xhr.setRequestHeader('Client-Identifier','481b1aec-aa3b-454b-b81b-48187e28f205');
+xhr.setRequestHeader('Costco-X-Authorization','Bearer '+(localStorage.idToken||''));
+xhr.onload=function(){
+if(xhr.status===200){
+var data=(xhr.response&&xhr.response.data&&xhr.response.data.receipts)||[];
+var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+var a=document.createElement('a');
+a.href=URL.createObjectURL(blob);
+a.download='costco-receipts-'+dateInput.value+'_to_'+endDate+'.json';
+a.click();URL.revokeObjectURL(a.href);
+btn.textContent='Downloaded '+data.length+' receipts';btn.style.background='#16a34a';
+stat.textContent=data.length+' receipts saved.';
+setTimeout(function(){btn.textContent='Download as JSON';btn.style.background='#0067b8';btn.disabled=false;stat.textContent='';},4000);
+}else{
+btn.textContent='Error ('+xhr.status+')';btn.style.background='#dc2626';
+stat.textContent='Failed. Are you logged in to costco.com?';
+setTimeout(function(){btn.textContent='Download as JSON';btn.style.background='#0067b8';btn.disabled=false;},4000);
+}
+};
+xhr.onerror=function(){
+btn.textContent='Network error';btn.style.background='#dc2626';
+stat.textContent='Could not reach Costco. Are you on costco.com?';
+setTimeout(function(){btn.textContent='Download as JSON';btn.style.background='#0067b8';btn.disabled=false;},4000);
+};
+xhr.send(JSON.stringify({query:query,variables:{startDate:dateInput.value,endDate:endDate}}));
+};
+})()`;
+    document.getElementById("bookmarkletLink").href = "javascript:" + encodeURIComponent(code);
+  })();
+
   const TOP_N_DEFAULT = 10;
 
   const currencyFormatter = new Intl.NumberFormat("en-US", {
