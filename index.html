@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Costco Receipt Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card-bg: #ffffff;
+      --accent: #2563eb;
+      --accent-soft: #e0edff;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --shadow-soft: 0 10px 25px rgba(15, 23, 42, 0.05);
+      --radius-lg: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+    }
+
+    .page {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.8rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    header h1 span.icon { font-size: 1.6rem; }
+
+    header p {
+      margin: 4px 0 0;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .uploader {
+      padding: 10px 14px;
+      background: var(--card-bg);
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    .uploader label { font-weight: 600; }
+
+    .uploader input[type="file"] {
+      border: none;
+      font-size: 0.9rem;
+    }
+
+    .status {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .status.error { color: var(--danger); }
+
+    /* Controls bar */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 20px;
+      padding: 12px 16px;
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .controls-bar label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .controls-bar input[type="text"],
+    .controls-bar input[type="date"],
+    .controls-bar select {
+      padding: 5px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      background: var(--bg);
+      color: var(--text-main);
+    }
+
+    .controls-bar .sep {
+      width: 1px;
+      height: 24px;
+      background: var(--border);
+    }
+
+    .btn {
+      padding: 5px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover { background: #c7deff; }
+
+    /* Summary */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .summary-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid var(--border);
+    }
+
+    .summary-card .label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .summary-card .value {
+      margin-top: 4px;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .summary-card .sub {
+      margin-top: 2px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px 14px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid var(--border);
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card h2 .icon { font-size: 1.1rem; }
+
+    .card .subtitle {
+      margin: 0 0 10px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Sortable tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    thead { background: var(--accent-soft); }
+
+    th, td {
+      padding: 6px 6px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child {
+      text-align: right;
+      width: 1%;
+    }
+
+    th:last-child, td:last-child { text-align: right; }
+
+    th[data-sort] {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    th[data-sort]:hover { background: #c7deff; }
+
+    th[data-sort]::after {
+      content: " ⇅";
+      font-size: 0.7em;
+      opacity: 0.5;
+    }
+
+    th[data-sort].asc::after  { content: " ▲"; opacity: 1; }
+    th[data-sort].desc::after { content: " ▼"; opacity: 1; }
+
+    tbody tr:nth-child(even) { background: #f9fafb; }
+    tbody tr:hover { background: #eef2ff; }
+
+    /* Expandable price history */
+    tbody tr.detail-row { display: none; }
+    tbody tr.detail-row.open { display: table-row; }
+
+    tbody tr.item-row { cursor: pointer; }
+
+    .sparkline-cell {
+      padding: 8px 12px !important;
+      white-space: normal;
+    }
+
+    .price-history {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .price-pip {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 0.72rem;
+      background: var(--accent-soft);
+      border-radius: 6px;
+      padding: 3px 6px;
+      color: var(--accent);
+    }
+
+    .price-pip .pip-date { color: var(--text-muted); font-size: 0.65rem; }
+
+    .money {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .pos { color: var(--success); }
+    .neg { color: var(--danger); }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+
+    .chart-wrapper { margin-top: 12px; }
+
+    canvas { max-height: 360px; }
+
+    /* YoY chart section */
+    .chart-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .chart-tab {
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      cursor: pointer;
+      background: var(--bg);
+    }
+
+    .chart-tab.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    @media (max-width: 640px) {
+      header { align-items: flex-start; }
+      .uploader {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1><span class="icon">🧾</span>Costco Receipt Dashboard</h1>
+      <p>Upload your Costco receipts JSON to see spending insights.</p>
+    </div>
+    <div>
+      <div class="uploader">
+        <label for="fileInput">Receipts JSON:</label>
+        <input id="fileInput" type="file" accept="application/json,.json" />
+      </div>
+      <div id="status" class="status">No file loaded yet.</div>
+    </div>
+  </header>
+
+  <!-- Controls -->
+  <div class="controls-bar" id="controlsBar" style="display:none">
+    <label for="searchInput">Search:</label>
+    <input id="searchInput" type="text" placeholder="Item name or #…" style="width:180px" />
+    <div class="sep"></div>
+    <label for="dateFrom">From:</label>
+    <input id="dateFrom" type="date" />
+    <label for="dateTo">To:</label>
+    <input id="dateTo" type="date" />
+    <div class="sep"></div>
+    <label for="topN">Show top:</label>
+    <select id="topN">
+      <option value="10" selected>10</option>
+      <option value="20">20</option>
+      <option value="50">50</option>
+    </select>
+    <div class="sep"></div>
+    <button class="btn" id="exportBtn">Export CSV</button>
+  </div>
+
+  <!-- Summary cards -->
+  <section class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Total Purchases (units)</div>
+      <div class="value" id="totalPurchases">–</div>
+      <div class="sub">Total individual units bought</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Unique Items</div>
+      <div class="value" id="uniqueItems">–</div>
+      <div class="sub">Distinct Costco item codes</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Receipts</div>
+      <div class="value" id="receiptCount">–</div>
+      <div class="sub">Number of shopping trips</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Total Spent</div>
+      <div class="value" id="totalSpent">–</div>
+      <div class="sub">Including tax</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Total Saved</div>
+      <div class="value" id="totalSaved">–</div>
+      <div class="sub">Instant savings &amp; coupons</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Avg Item Price</div>
+      <div class="value" id="avgItemPrice">–</div>
+      <div class="sub">Average price per purchased unit</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Avg Per Receipt</div>
+      <div class="value" id="avgPerReceipt">–</div>
+      <div class="sub">Average spend per trip</div>
+    </div>
+  </section>
+
+  <!-- Top tables -->
+  <section class="grid-2">
+    <div class="card">
+      <h2><span class="icon">💰</span>Most Total Spent Items</h2>
+      <p class="subtitle">Items you've spent the most money on overall. Click a row to expand price history.</p>
+      <table id="mostTotalSpentTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th data-sort="name">Item</th>
+            <th data-sort="totalSpent" class="desc">Total Spent</th>
+            <th data-sort="purchases">Units Bought</th>
+            <th data-sort="avgPrice">Avg Price</th>
+          </tr>
+        </thead>
+        <tbody id="mostTotalSpentBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2><span class="icon">📈</span>Biggest Price Increases</h2>
+      <p class="subtitle">Items that increased in price the most over time. Click a row to expand price history.</p>
+      <table id="priceIncreaseTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th data-sort="name">Item</th>
+            <th data-sort="minPrice">Min → Max</th>
+            <th data-sort="increase" class="desc">Increase</th>
+            <th data-sort="months">Period</th>
+            <th data-sort="ratePerMonth">Rate / Month</th>
+          </tr>
+        </thead>
+        <tbody id="priceIncreaseBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2><span class="icon">💎</span>Most Expensive Items</h2>
+      <p class="subtitle">By average price (min 3 purchases). Click a row to expand price history.</p>
+      <table id="mostExpensiveTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th data-sort="name">Item</th>
+            <th data-sort="avgPrice" class="desc">Avg Price</th>
+            <th data-sort="maxPrice">Max Price</th>
+            <th data-sort="purchases">Purchases</th>
+          </tr>
+        </thead>
+        <tbody id="mostExpensiveBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2><span class="icon">🔥</span>Most Purchased Items</h2>
+      <p class="subtitle">By number of units purchased. Click a row to expand price history.</p>
+      <table id="mostPurchasedTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th data-sort="name">Item</th>
+            <th data-sort="purchases" class="desc">Units Bought</th>
+            <th data-sort="avgPrice">Avg Price</th>
+            <th data-sort="minPrice">Min → Max</th>
+            <th data-sort="incPct">Increase %</th>
+          </tr>
+        </thead>
+        <tbody id="mostPurchasedBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:18px">
+    <h2><span class="icon">📊</span>Monthly Spending Trend</h2>
+    <p class="subtitle">Total spent per month.</p>
+    <div class="chart-tabs">
+      <button class="chart-tab active" data-view="monthly">Monthly</button>
+      <button class="chart-tab" data-view="yoy">Year-over-Year</button>
+    </div>
+    <div class="chart-wrapper">
+      <canvas id="monthlyChart"></canvas>
+    </div>
+  </section>
+</div>
+
+<script>
+  const TOP_N_DEFAULT = 10;
+
+  const currencyFormatter = new Intl.NumberFormat("en-US", {
+    style: "currency", currency: "USD",
+    minimumFractionDigits: 2, maximumFractionDigits: 2,
+  });
+
+  function fmt(v) { return currencyFormatter.format(v || 0); }
+
+  function safeText(el, text) { el.textContent = String(text ?? ""); }
+
+  // Parse date string as local date to avoid UTC offset shifting the day
+  function parseDate(dateStr) {
+    if (!dateStr) return new Date();
+    // "YYYY-MM-DDTHH:MM:SS" or "YYYY-MM-DD"
+    const parts = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!parts) return new Date(dateStr);
+    return new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]));
+  }
+
+  function monthsBetween(d1, d2) {
+    const msPerMonth = 1000 * 60 * 60 * 24 * 30.4375;
+    return Math.abs(d2 - d1) / msPerMonth;
+  }
+
+  // Heuristically detect non-product lines (tax, membership, fee, etc.)
+  const NON_PRODUCT_RE = /\b(tax|membership|fee|annual|executive|reward|rebate|cashback|coupon|discount|adjustment)\b/i;
+
+  function isNonProduct(item) {
+    return NON_PRODUCT_RE.test(item.itemDescription01 || "");
+  }
+
+  // ─── Data processing ────────────────────────────────────────────────────────
+
+  let _allReceipts = [];
+  let _processedFull = null; // processed from full dataset (for export)
+
+  function processReceipts(receipts) {
+    const itemStats = new Map();
+    const monthlyTotals = new Map();
+    let totalSpent = 0;
+    let totalSaved = 0;
+    let sumItemAmounts = 0;
+    let totalUnits = 0;
+
+    receipts.forEach((receipt) => {
+      const total = Number(receipt.total) || 0;
+      totalSpent += total;
+
+      // Parse savings: receipts sometimes carry instantSavings or the items have negative amounts
+      if (receipt.instantSavings) totalSaved += Math.abs(Number(receipt.instantSavings));
+
+      const monthKey = (receipt.transactionDate || "").slice(0, 7);
+      if (monthKey) {
+        monthlyTotals.set(monthKey, (monthlyTotals.get(monthKey) || 0) + total);
+      }
+
+      const items = Array.isArray(receipt.itemArray) ? receipt.itemArray : [];
+      const dateStr = receipt.transactionDateTime ||
+        (receipt.transactionDate ? receipt.transactionDate + "T00:00:00" : null);
+      const trxDate = parseDate(dateStr);
+
+      items.forEach((item) => {
+        const unit = Number(item.unit) || 0;
+        const amount = Number(item.amount) || 0;
+
+        // Accumulate savings from negative-amount coupon lines
+        if (amount < 0) {
+          totalSaved += Math.abs(amount);
+          return;
+        }
+
+        if (!item.itemNumber || unit <= 0 || amount <= 0) return;
+        if (isNonProduct(item)) return;
+
+        const key = item.itemNumber + "|" + (item.itemDescription01 || "").trim();
+        const name = (item.itemDescription01 || "").trim();
+        const perUnitPrice = amount / unit;
+
+        let stat = itemStats.get(key);
+        if (!stat) {
+          stat = {
+            itemNumber: item.itemNumber,
+            name,
+            totalSpent: 0,
+            totalUnits: 0,
+            purchases: 0,
+            prices: [],
+          };
+          itemStats.set(key, stat);
+        }
+
+        stat.totalSpent += amount;
+        stat.totalUnits += unit;
+        stat.purchases += unit;
+        stat.prices.push({ date: trxDate, price: perUnitPrice });
+
+        sumItemAmounts += amount;
+        totalUnits += unit;
+      });
+    });
+
+    const receiptsCount = receipts.length;
+    const uniqueItems = itemStats.size;
+    const avgItemPrice = totalUnits > 0 ? sumItemAmounts / totalUnits : 0;
+    const avgPerReceipt = receiptsCount > 0 ? totalSpent / receiptsCount : 0;
+
+    return {
+      itemStats,
+      monthlyTotals,
+      summary: { totalSpent, totalSaved, totalUnits, receiptsCount, uniqueItems, avgItemPrice, avgPerReceipt },
+    };
+  }
+
+  // ─── Summary ─────────────────────────────────────────────────────────────────
+
+  function renderSummary(summary) {
+    document.getElementById("totalPurchases").textContent = summary.totalUnits.toLocaleString();
+    document.getElementById("uniqueItems").textContent = summary.uniqueItems.toLocaleString();
+    document.getElementById("receiptCount").textContent = summary.receiptsCount.toLocaleString();
+    document.getElementById("totalSpent").textContent = fmt(summary.totalSpent);
+    document.getElementById("totalSaved").textContent = summary.totalSaved > 0 ? fmt(summary.totalSaved) : "–";
+    document.getElementById("avgItemPrice").textContent = fmt(summary.avgItemPrice);
+    document.getElementById("avgPerReceipt").textContent = fmt(summary.avgPerReceipt);
+  }
+
+  // ─── Shared table helpers ────────────────────────────────────────────────────
+
+  function makeItemCell(name, itemNumber) {
+    const td = document.createElement("td");
+    const strong = document.createElement("strong");
+    safeText(strong, name);
+    const br = document.createElement("br");
+    const span = document.createElement("span");
+    span.className = "status";
+    safeText(span, "#" + itemNumber);
+    td.appendChild(strong);
+    td.appendChild(br);
+    td.appendChild(span);
+    return td;
+  }
+
+  function makeRankCell(n) {
+    const td = document.createElement("td");
+    safeText(td, n);
+    return td;
+  }
+
+  function makeMoneyCell(v, extraClass) {
+    const td = document.createElement("td");
+    td.className = "money" + (extraClass ? " " + extraClass : "");
+    safeText(td, fmt(v));
+    return td;
+  }
+
+  function makeTextCell(text, className) {
+    const td = document.createElement("td");
+    if (className) td.className = className;
+    safeText(td, text);
+    return td;
+  }
+
+  // Expand row showing full price history for an item
+  function makeDetailRow(stat, colSpan) {
+    const tr = document.createElement("tr");
+    tr.className = "detail-row";
+    const td = document.createElement("td");
+    td.className = "sparkline-cell";
+    td.colSpan = colSpan;
+
+    const sorted = [...stat.prices].sort((a, b) => a.date - b.date);
+
+    const wrap = document.createElement("div");
+    wrap.className = "price-history";
+
+    sorted.forEach(({ date, price }) => {
+      const pip = document.createElement("span");
+      pip.className = "price-pip";
+      const priceSpan = document.createElement("span");
+      safeText(priceSpan, fmt(price));
+      const dateSpan = document.createElement("span");
+      dateSpan.className = "pip-date";
+      safeText(dateSpan, date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }));
+      pip.appendChild(priceSpan);
+      pip.appendChild(dateSpan);
+      wrap.appendChild(pip);
+    });
+
+    td.appendChild(wrap);
+    tr.appendChild(td);
+    return tr;
+  }
+
+  function attachExpandable(itemRow, detailRow) {
+    itemRow.classList.add("item-row");
+    itemRow.addEventListener("click", () => {
+      detailRow.classList.toggle("open");
+    });
+  }
+
+  // ─── Table rendering ─────────────────────────────────────────────────────────
+
+  function renderMostTotalSpent(rows, topN) {
+    const tbody = document.getElementById("mostTotalSpentBody");
+    tbody.innerHTML = "";
+    rows.slice(0, topN).forEach((row, idx) => {
+      const tr = document.createElement("tr");
+      tr.appendChild(makeRankCell(idx + 1));
+      tr.appendChild(makeItemCell(row.name, row.itemNumber));
+      tr.appendChild(makeMoneyCell(row.totalSpent));
+      tr.appendChild(makeTextCell(row.purchases + "×"));
+      tr.appendChild(makeMoneyCell(row.totalSpent / row.purchases));
+
+      const detail = makeDetailRow(row, 5);
+      attachExpandable(tr, detail);
+      tbody.appendChild(tr);
+      tbody.appendChild(detail);
+    });
+  }
+
+  function renderMostPurchased(rows, topN) {
+    const tbody = document.getElementById("mostPurchasedBody");
+    tbody.innerHTML = "";
+    rows.slice(0, topN).forEach((row, idx) => {
+      let min = Infinity, max = -Infinity;
+      row.prices.forEach((p) => {
+        if (p.price < min) min = p.price;
+        if (p.price > max) max = p.price;
+      });
+      const incPct = min > 0 ? ((max - min) / min) * 100 : 0;
+
+      const tr = document.createElement("tr");
+      tr.appendChild(makeRankCell(idx + 1));
+      tr.appendChild(makeItemCell(row.name, row.itemNumber));
+      tr.appendChild(makeTextCell(row.purchases + "×"));
+      tr.appendChild(makeMoneyCell(row.totalSpent / row.purchases));
+
+      const minMaxTd = document.createElement("td");
+      minMaxTd.className = "money";
+      minMaxTd.textContent = fmt(min) + " → " + fmt(max);
+      tr.appendChild(minMaxTd);
+
+      const pctTd = document.createElement("td");
+      pctTd.className = incPct > 0 ? "pos" : "status";
+      safeText(pctTd, incPct > 0 ? "+" + incPct.toFixed(1) + "%" : "0%");
+      tr.appendChild(pctTd);
+
+      const detail = makeDetailRow(row, 6);
+      attachExpandable(tr, detail);
+      tbody.appendChild(tr);
+      tbody.appendChild(detail);
+    });
+  }
+
+  function renderMostExpensive(rows, topN) {
+    const tbody = document.getElementById("mostExpensiveBody");
+    tbody.innerHTML = "";
+    rows.slice(0, topN).forEach((row, idx) => {
+      const tr = document.createElement("tr");
+      tr.appendChild(makeRankCell(idx + 1));
+      tr.appendChild(makeItemCell(row.name, row.itemNumber));
+      tr.appendChild(makeMoneyCell(row.avgPrice));
+      tr.appendChild(makeMoneyCell(row.maxPrice));
+      tr.appendChild(makeTextCell(row.purchases + "×"));
+
+      const detail = makeDetailRow(row, 5);
+      attachExpandable(tr, detail);
+      tbody.appendChild(tr);
+      tbody.appendChild(detail);
+    });
+  }
+
+  function renderPriceIncreases(rows, topN) {
+    const tbody = document.getElementById("priceIncreaseBody");
+    tbody.innerHTML = "";
+    rows.slice(0, topN).forEach((row, idx) => {
+      const tr = document.createElement("tr");
+      tr.appendChild(makeRankCell(idx + 1));
+      tr.appendChild(makeItemCell(row.name, row.itemNumber));
+
+      const minMaxTd = document.createElement("td");
+      minMaxTd.className = "money";
+      minMaxTd.textContent = fmt(row.minPrice) + " → " + fmt(row.maxPrice);
+      tr.appendChild(minMaxTd);
+
+      tr.appendChild(makeMoneyCell(row.increase, "pos"));
+      tr.appendChild(makeTextCell(row.months.toFixed(1) + " months"));
+      tr.appendChild(makeMoneyCell(row.ratePerMonth, "pos"));
+
+      const detail = makeDetailRow(row, 6);
+      attachExpandable(tr, detail);
+      tbody.appendChild(tr);
+      tbody.appendChild(detail);
+    });
+  }
+
+  // ─── Pre-compute sorted datasets ─────────────────────────────────────────────
+
+  function buildTableData(itemStats) {
+    const items = Array.from(itemStats.values());
+
+    const mostTotalSpent = [...items].sort((a, b) => b.totalSpent - a.totalSpent);
+
+    const mostPurchased = [...items].sort((a, b) => b.purchases - a.purchases);
+
+    const mostExpensive = items
+      .filter((s) => s.purchases >= 3)
+      .map((s) => ({
+        ...s,
+        avgPrice: s.totalSpent / s.purchases,
+        maxPrice: s.prices.reduce((m, p) => Math.max(m, p.price), 0),
+      }))
+      .sort((a, b) => b.avgPrice - a.avgPrice);
+
+    const priceIncreases = [];
+    items.forEach((s) => {
+      if (s.prices.length < 2) return;
+      let minPrice = Infinity, maxPrice = -Infinity, minDate = null, maxDate = null;
+      s.prices.forEach((p) => {
+        if (p.price < minPrice) { minPrice = p.price; minDate = p.date; }
+        if (p.price > maxPrice) { maxPrice = p.price; maxDate = p.date; }
+      });
+      const increase = maxPrice - minPrice;
+      if (increase <= 0.01 || !minDate || !maxDate) return;
+      const months = monthsBetween(minDate, maxDate);
+      if (months < 0.01) return;
+      priceIncreases.push({ ...s, minPrice, maxPrice, increase, months, ratePerMonth: increase / months });
+    });
+    priceIncreases.sort((a, b) => b.increase - a.increase);
+
+    return { mostTotalSpent, mostPurchased, mostExpensive, priceIncreases };
+  }
+
+  // ─── Sort state per table ─────────────────────────────────────────────────────
+
+  const sortState = {};
+
+  function attachSortHandlers(tableId, getRows, renderFn, colMap) {
+    const table = document.getElementById(tableId);
+    table.querySelectorAll("th[data-sort]").forEach((th) => {
+      th.addEventListener("click", () => {
+        const key = th.dataset.sort;
+        const current = sortState[tableId] || {};
+        const dir = current.key === key && current.dir === "desc" ? "asc" : "desc";
+        sortState[tableId] = { key, dir };
+
+        // Update header classes
+        table.querySelectorAll("th[data-sort]").forEach((h) => h.classList.remove("asc", "desc"));
+        th.classList.add(dir);
+
+        const topN = Number(document.getElementById("topN").value) || TOP_N_DEFAULT;
+        const sorted = [...getRows()].sort((a, b) => {
+          const va = a[key] ?? (typeof a[key] === "string" ? "" : 0);
+          const vb = b[key] ?? (typeof b[key] === "string" ? "" : 0);
+          if (typeof va === "string") return dir === "asc" ? va.localeCompare(vb) : vb.localeCompare(va);
+          return dir === "asc" ? va - vb : vb - va;
+        });
+        renderFn(sorted, topN);
+      });
+    });
+  }
+
+  // ─── Monthly chart ────────────────────────────────────────────────────────────
+
+  let _monthlyChart;
+  let _chartView = "monthly";
+  let _monthlyTotals = new Map();
+
+  function renderMonthlyChart(monthlyTotals) {
+    _monthlyTotals = monthlyTotals;
+    drawChart(_chartView);
+  }
+
+  function drawChart(view) {
+    _chartView = view;
+    const ctx = document.getElementById("monthlyChart").getContext("2d");
+    if (_monthlyChart) { _monthlyChart.destroy(); }
+
+    const entries = Array.from(_monthlyTotals.entries()).sort((a, b) => a[0] < b[0] ? -1 : 1);
+
+    let labels, datasets;
+
+    if (view === "monthly") {
+      labels = entries.map(([m]) => m);
+      datasets = [{ label: "Amount Spent ($)", data: entries.map(([, v]) => v) }];
+    } else {
+      // Year-over-Year: group by month-of-year, one series per year
+      const byYear = {};
+      entries.forEach(([m, v]) => {
+        const [year, month] = m.split("-");
+        if (!byYear[year]) byYear[year] = {};
+        byYear[year][month] = v;
+      });
+      const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      labels = MONTHS;
+      const COLORS = ["#2563eb","#16a34a","#dc2626","#d97706","#7c3aed","#0891b2"];
+      datasets = Object.entries(byYear).map(([year, monthData], i) => ({
+        label: year,
+        data: MONTHS.map((_, mi) => monthData[String(mi + 1).padStart(2, "0")] || 0),
+        borderColor: COLORS[i % COLORS.length],
+        backgroundColor: COLORS[i % COLORS.length] + "33",
+      }));
+    }
+
+    _monthlyChart = new Chart(ctx, {
+      type: view === "yoy" ? "line" : "bar",
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true } },
+        plugins: { legend: { display: view === "yoy" } },
+      },
+    });
+  }
+
+  // ─── Search / filter ──────────────────────────────────────────────────────────
+
+  function filterItemStats(itemStats, search) {
+    if (!search) return itemStats;
+    const q = search.toLowerCase();
+    const filtered = new Map();
+    itemStats.forEach((v, k) => {
+      if (v.name.toLowerCase().includes(q) || String(v.itemNumber).includes(q)) {
+        filtered.set(k, v);
+      }
+    });
+    return filtered;
+  }
+
+  function filterReceiptsByDate(receipts, from, to) {
+    return receipts.filter((r) => {
+      const d = parseDate(r.transactionDate || r.transactionDateTime || "");
+      if (from && d < from) return false;
+      if (to && d > to) return false;
+      return true;
+    });
+  }
+
+  // ─── CSV export ───────────────────────────────────────────────────────────────
+
+  function exportCSV(itemStats) {
+    const rows = [["Item Number", "Name", "Total Spent", "Units Bought", "Avg Price", "Min Price", "Max Price"]];
+    itemStats.forEach((s) => {
+      const min = Math.min(...s.prices.map((p) => p.price));
+      const max = Math.max(...s.prices.map((p) => p.price));
+      rows.push([
+        s.itemNumber,
+        '"' + s.name.replace(/"/g, '""') + '"',
+        s.totalSpent.toFixed(2),
+        s.purchases,
+        (s.totalSpent / s.purchases).toFixed(2),
+        min.toFixed(2),
+        max.toFixed(2),
+      ]);
+    });
+    const csv = rows.map((r) => r.join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "costco_items.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // ─── Main render pipeline ─────────────────────────────────────────────────────
+
+  let _tableData = null;
+
+  function renderAll(itemStats, monthlyTotals, summary, topN) {
+    _tableData = buildTableData(itemStats);
+
+    renderSummary(summary);
+    renderMostTotalSpent(_tableData.mostTotalSpent, topN);
+    renderMostPurchased(_tableData.mostPurchased, topN);
+    renderMostExpensive(_tableData.mostExpensive, topN);
+    renderPriceIncreases(_tableData.priceIncreases, topN);
+    renderMonthlyChart(monthlyTotals);
+
+    attachSortHandlers("mostTotalSpentTable",
+      () => _tableData.mostTotalSpent,
+      renderMostTotalSpent,
+      { name: "name", totalSpent: "totalSpent", purchases: "purchases" }
+    );
+    attachSortHandlers("mostPurchasedTable",
+      () => _tableData.mostPurchased,
+      renderMostPurchased,
+      {}
+    );
+    attachSortHandlers("mostExpensiveTable",
+      () => _tableData.mostExpensive,
+      renderMostExpensive,
+      {}
+    );
+    attachSortHandlers("priceIncreaseTable",
+      () => _tableData.priceIncreases,
+      renderPriceIncreases,
+      {}
+    );
+  }
+
+  function handleData(receipts) {
+    _allReceipts = receipts;
+    applyFilters();
+  }
+
+  function applyFilters() {
+    const search = document.getElementById("searchInput").value.trim();
+    const fromVal = document.getElementById("dateFrom").value;
+    const toVal = document.getElementById("dateTo").value;
+    const topN = Number(document.getElementById("topN").value) || TOP_N_DEFAULT;
+
+    const fromDate = fromVal ? parseDate(fromVal) : null;
+    const toDate = toVal ? parseDate(toVal) : null;
+
+    const filtered = filterReceiptsByDate(_allReceipts, fromDate, toDate);
+    const { itemStats, monthlyTotals, summary } = processReceipts(filtered);
+    const visibleStats = filterItemStats(itemStats, search);
+
+    renderAll(visibleStats, monthlyTotals, summary, topN);
+
+    _processedFull = itemStats;
+  }
+
+  // ─── Event wiring ─────────────────────────────────────────────────────────────
+
+  document.getElementById("fileInput").addEventListener("change", (e) => {
+    const statusEl = document.getElementById("status");
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const json = JSON.parse(event.target.result);
+        if (!Array.isArray(json)) throw new Error("Expected the JSON to be an array of receipts.");
+        statusEl.textContent = `Loaded ${json.length.toLocaleString()} receipts.`;
+        statusEl.classList.remove("error");
+        document.getElementById("controlsBar").style.display = "";
+        handleData(json);
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = "Error reading file: " + err.message;
+        statusEl.classList.add("error");
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById("searchInput").addEventListener("input", applyFilters);
+  document.getElementById("dateFrom").addEventListener("change", applyFilters);
+  document.getElementById("dateTo").addEventListener("change", applyFilters);
+  document.getElementById("topN").addEventListener("change", applyFilters);
+
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    if (_processedFull) exportCSV(_processedFull);
+  });
+
+  document.querySelectorAll(".chart-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".chart-tab").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      drawChart(tab.dataset.view);
+    });
+  });
+</script>
+</body>
+</html>
